@@ -1,13 +1,14 @@
 // library.flisk.si: search an encyclopedia and read the articles. Content comes from Wikipedia's public APIs.
-//   GET /                 home, or results with ?q=   (&lang=xx, default: the browser's first supported language)
+//   GET /                 home (featured article, most read, on this day, picture of the day), or results with ?q=   (&lang=xx, default: the browser's first supported language)
+//   GET /random           302 to a random article in our reader (?lang=xx)
 //   GET /wiki/<Title>     the reading view of one article: sections, contents, related, attribution
 //   GET /api/search       { q, lang, results }        ?q=&lang=
 //   GET /api/summary      the summary of one article  ?title=&lang=
 //   GET /api/article      { title, lang, sections }   ?title=&lang=
 //   GET /icon-512.png     the product icon (also /icon.svg, /favicon.ico and /icon-16.png)
 //   GET /opensearch.xml   the OpenSearch descriptor: a browser can add the site as a search engine
-// No database, no keys: Wikipedia's free APIs, answers kept in the Cache API (search 1 hour, articles 6 hours).
-import { LANGS, resolveLang, cleanQuery, cleanTitle, searchArticles, getSummary, getArticle, getRelated, attributionFor } from './wiki.js';
+// No database, no keys: Wikipedia's free APIs, answers kept in the Cache API (search 1 hour, articles 6 hours, the home page's feed 1 hour).
+import { LANGS, resolveLang, cleanQuery, cleanTitle, searchArticles, getSummary, getArticle, getRelated, getFeed, randomTitle, attributionFor } from './wiki.js';
 import { homePage, resultsPage, articlePage, notFoundPage, messagePage, wikiPath } from './page.js';
 import { ICON_SVG, ICON_PNG_BASE64 } from './icon.js';
 import { ICON_16_PNG_BASE64 } from './icon-16.js';
@@ -60,7 +61,11 @@ async function route(request, env, deps) {
 
     if (path === '/') {
       const q = cleanQuery(url.searchParams.get('q'));
-      if (!q) return html(homePage({ lang }), { cacheSeconds: url.searchParams.has('lang') ? 300 : 0 });
+      if (!q) {
+        // One request to Wikipedia's featured-content feed (cached for an hour). If it fails the home is just the search box.
+        const feed = await getFeed(lang, deps);
+        return html(homePage({ lang, feed }), { cacheSeconds: feed && url.searchParams.has('lang') ? 300 : 0 });
+      }
       const found = await searchArticles(q, lang, deps);
       if (!found) return html(messagePage({ title: 'No answer', message: UPSTREAM, lang }), { status: 502 });
       const want = q.toLowerCase().replace(/[_\s]+/g, ' ');
@@ -116,6 +121,13 @@ async function route(request, env, deps) {
   switch (path) {
     case '/wiki':
       return redirect('/');
+    case '/random': {
+      // A random article: ask Wikipedia for one title, check it, and send the visitor to our reader. If it will not say, back to the home.
+      const lang = resolveLang(url.searchParams.get('lang'), request.headers.get('accept-language'));
+      if (!lang) return html(messagePage({ title: 'Unsupported language', message: `Choose one of: ${Object.values(LANGS).join(', ')}.` }), { status: 400 });
+      const title = await randomTitle(lang, deps);
+      return redirect(title ? wikiPath(title, lang) : `/?lang=${lang}`);
+    }
     case '/icon-512.png':
     case '/favicon.ico': // the PNG: browsers read PNG data at this path
       return asset(bytes(ICON_PNG_BASE64), 'image/png');
@@ -126,7 +138,7 @@ async function route(request, env, deps) {
     case '/opensearch.xml': // browsers read it to add library.flisk.si as a search engine
       return asset(openSearchXml(o), OPENSEARCH_TYPE);
     case '/robots.txt':
-      return new Response('User-agent: *\nAllow: /$\nAllow: /wiki/\nDisallow: /?\nDisallow: /api/\n', { headers: { ...BASE_HEADERS, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
+      return new Response('User-agent: *\nAllow: /$\nAllow: /wiki/\nDisallow: /?\nDisallow: /random\nDisallow: /api/\n', { headers: { ...BASE_HEADERS, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
     default:
       return new Response('Not found', { status: 404, headers: { ...BASE_HEADERS, 'content-type': 'text/plain; charset=utf-8' } });
   }

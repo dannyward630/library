@@ -35,7 +35,7 @@ a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
 .box .go{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--acc);cursor:pointer;flex:none}
 .box .go:hover{background:var(--soft)}
 .logo{font-weight:700;font-size:22px;letter-spacing:-.02em;color:var(--fg);display:inline-flex;align-items:center;gap:6px}.logo span{color:var(--acc)}.logo svg{color:var(--acc)}.logo:hover{text-decoration:none}
-.home{min-height:calc(100vh - 60px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:26px}
+.home{display:flex;flex-direction:column;align-items:center;padding:44px 24px 20px;gap:22px}
 .home .logo{font-size:44px}.home form{width:min(620px,100%)}.home p.tag{margin:0;color:var(--mut);text-align:center;max-width:34rem}
 .chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:18px;background:var(--soft);border:1px solid var(--line);color:var(--fg);font-size:14px}.chip:hover{text-decoration:none;border-color:var(--acc)}
@@ -84,6 +84,38 @@ h2.rel{margin:44px 0 10px;font-size:20px}
 .attr p{margin:0 0 6px}.attr p:last-child{margin:0}
 .attr .links{display:flex;gap:14px;flex-wrap:wrap}
 .attr small{color:var(--mut);font-size:13px}
+.feed{max-width:1060px;margin:0 auto;padding:8px 24px 60px}
+.dateline{margin:0 0 14px;color:var(--mut);font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+.kicker{margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--acc)}
+.tfa{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:26px;padding:26px;border:1px solid var(--line);border-radius:18px;background:var(--soft);margin:0 0 30px}
+.tfa.nopic{grid-template-columns:minmax(0,1fr)}
+.tfa h2{margin:0 0 4px;font-size:32px;line-height:1.15;letter-spacing:-.01em}.tfa h2 a{color:var(--fg)}
+.tfa .d{margin:0 0 12px;color:var(--mut);font-size:16px}
+.tfa .x{margin:0 0 18px;font:17px/1.65 Charter,'Iowan Old Style','Source Serif 4',Georgia,'Noto Serif',serif}
+.tfa .pic{width:100%;height:auto;max-height:300px;border-radius:12px;object-fit:cover;background:var(--line);display:block}
+.src{margin:0;font-size:12.5px;color:var(--mut);line-height:1.5}
+.tfa .src{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px;margin:0 0 34px;align-items:start}
+.blk h2{margin:0 0 14px;font-size:21px;line-height:1.25}
+.blk .src{margin-top:14px}
+ol.top,ul.day{list-style:none;margin:0;padding:0}
+ol.top li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)}
+ol.top li:first-child,ul.day li:first-child{border-top:0;padding-top:0}
+.rk{color:var(--mut);font-variant-numeric:tabular-nums;font-size:14px}
+.top a{color:var(--fg);font-weight:500}.top a:hover{color:var(--link)}
+.top small{display:block;color:var(--mut);font-size:13px;font-weight:400}
+.vw{color:var(--mut);font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+ul.day li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.yr{font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
+.day p{margin:0}.day a{font-size:13.5px;display:inline-block;margin-top:2px}
+.pod{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:26px;align-items:center;margin:0 0 34px;padding:18px;border:1px solid var(--line);border-radius:18px}
+.pod figure{margin:0}.pod img{display:block;width:100%;height:auto;border-radius:12px;background:var(--line)}
+.pod h2{margin:0 0 8px;font-size:21px}.pod p{margin:0 0 10px}
+.disc{margin:0 0 34px}.disc h2{margin:0 0 12px;font-size:21px}.disc .chips{justify-content:flex-start}
+.disc .btn{margin:0 0 16px}
+.feed .attr{margin-top:10px}
+@media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr);gap:30px}.pod{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.feed{padding:4px 16px 48px}.tfa{grid-template-columns:minmax(0,1fr);padding:18px;gap:16px}.tfa h2{font-size:26px}.tfa .pic{max-height:220px}.home{padding:28px 16px 12px}.home .logo{font-size:36px}ol.top li{grid-template-columns:24px minmax(0,1fr)}.vw{grid-column:2}ul.day li{grid-template-columns:54px minmax(0,1fr)}}
 .nf{max-width:620px;margin:0 auto;padding:48px 24px}.nf h1{font-size:28px;margin:0 0 10px}.nf p{color:var(--mut)}.nf form{margin:22px 0 14px}
 `;
 
@@ -115,12 +147,84 @@ const attributionLine = (lang, title) => {
 const thumb = (t, cls, size) => (t ? `<img class="${cls}" src="${esc(t.src)}" alt="" loading="lazy" width="${size}" height="${size}">` : '');
 
 // ---- home ----
-export const homePage = ({ lang }) =>
-  shell(
+// A few hand-picked starting points, as search links. Worded in the visitor's language where we know the words; the
+// rest see English.
+const TOPIC_KEYS = ['Science', 'History', 'Geography', 'Art', 'Music', 'Space', 'Animals', 'Technology'];
+const TOPICS = {
+  en: TOPIC_KEYS,
+  uk: ['Наука', 'Історія', 'Географія', 'Мистецтво', 'Музика', 'Космос', 'Тварини', 'Технології'],
+  ru: ['Наука', 'История', 'География', 'Искусство', 'Музыка', 'Космос', 'Животные', 'Технологии'],
+  de: ['Wissenschaft', 'Geschichte', 'Geographie', 'Kunst', 'Musik', 'Weltraum', 'Tiere', 'Technologie'],
+  fr: ['Science', 'Histoire', 'Géographie', 'Art', 'Musique', 'Espace', 'Animaux', 'Technologie'],
+  es: ['Ciencia', 'Historia', 'Geografía', 'Arte', 'Música', 'Espacio', 'Animales', 'Tecnología'],
+  it: ['Scienza', 'Storia', 'Geografia', 'Arte', 'Musica', 'Spazio', 'Animali', 'Tecnologia'],
+  pt: ['Ciência', 'História', 'Geografia', 'Arte', 'Música', 'Espaço', 'Animais', 'Tecnologia'],
+  pl: ['Nauka', 'Historia', 'Geografia', 'Sztuka', 'Muzyka', 'Kosmos', 'Zwierzęta', 'Technologia'],
+  sl: ['Znanost', 'Zgodovina', 'Geografija', 'Umetnost', 'Glasba', 'Vesolje', 'Živali', 'Tehnologija'],
+};
+export const topicsFor = (lang) => TOPICS[lang] || TOPIC_KEYS;
+
+export const randomPath = (lang) => `/random?lang=${lang}`;
+const nf = new Intl.NumberFormat('en-US');
+const yearLabel = (y) => (y == null ? '' : y < 0 ? `${-y} BC` : String(y));
+// The feed's date is a UTC day (YYYY-MM-DD); the label is built from the pieces so no timezone can shift it.
+const dayLabel = (iso, { shift = 0, weekday = false } = {}) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso));
+  if (!m) return '';
+  const t = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + shift));
+  return t.toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', ...(weekday ? { weekday: 'long', year: 'numeric' } : {}) });
+};
+const wikiHome = (lang) => `https://${lang}.wikipedia.org/`;
+const licenseLink = `<a href="${esc(LICENSE_URL)}" rel="license noopener">CC BY-SA 4.0</a>`;
+
+const featuredCard = (t, lang) => {
+  const a = attributionFor(lang, t.title);
+  return `<section class="tfa${t.thumbnail ? '' : ' nopic'}" aria-labelledby="h-tfa"><div ${txt(lang)}><p class="kicker" lang="en" dir="ltr">Featured article</p><h2 id="h-tfa"><a href="${esc(wikiPath(t.title, lang))}">${esc(t.title)}</a></h2>${t.description ? `<p class="d">${esc(t.description)}</p>` : ''}${t.extract ? `<p class="x">${esc(t.extract)}</p>` : ''}<a class="btn" lang="en" dir="ltr" href="${esc(wikiPath(t.title, lang))}">Read</a></div>${
+    t.thumbnail ? `<img class="pic" src="${esc(t.thumbnail.src)}" alt=""${t.thumbnail.width && t.thumbnail.height ? ` width="${t.thumbnail.width}" height="${t.thumbnail.height}"` : ''}>` : ''
+  }<p class="src" lang="en" dir="ltr">Today's featured article on <a href="${esc(wikiHome(lang))}" rel="noopener">Wikipedia</a> (${esc(LANGS[lang])}). Text from Wikipedia, available under ${licenseLink} · <a href="${esc(a.source)}" rel="noopener">original article</a> · <a href="${esc(a.history)}" rel="noopener">history and authors</a> · reformatted only.</p></section>`;
+};
+
+const mostReadBlock = (items, lang, date) =>
+  `<section class="blk" aria-labelledby="h-mr"><h2 id="h-mr" lang="en" dir="ltr">Most read</h2><ol class="top" ${txt(lang)}>${items
+    .map((r, i) => `<li><span class="rk">${i + 1}</span><span><a href="${esc(wikiPath(r.title, lang))}">${esc(r.title)}</a>${r.description ? `<small>${esc(r.description)}</small>` : ''}</span>${r.views != null ? `<span class="vw" lang="en" dir="ltr">${nf.format(r.views)} views</span>` : ''}</li>`)
+    .join('')}</ol><p class="src" lang="en" dir="ltr">The most read articles on <a href="${esc(wikiHome(lang))}" rel="noopener">Wikipedia</a> (${esc(LANGS[lang])}) on ${esc(dayLabel(date, { shift: -1 }) || 'the previous day')}. Titles and descriptions from Wikipedia, ${licenseLink}.</p></section>`;
+
+const onThisDayBlock = (items, lang, date) =>
+  `<section class="blk" aria-labelledby="h-otd"><h2 id="h-otd" lang="en" dir="ltr">On this day${dayLabel(date) ? `, ${esc(dayLabel(date))}` : ''}</h2><ul class="day" ${txt(lang)}>${items
+    .map((e) => `<li><span class="yr">${esc(yearLabel(e.year))}</span><div><p>${esc(e.text)}</p>${e.title ? `<a href="${esc(wikiPath(e.title, lang))}">${esc(e.title)}</a>` : ''}</div></li>`)
+    .join('')}</ul><p class="src" lang="en" dir="ltr">Events from <a href="${esc(wikiHome(lang))}" rel="noopener">Wikipedia</a>'s “On this day” (${esc(LANGS[lang])}). Text available under ${licenseLink}.</p></section>`;
+
+const pictureBlock = (im, lang) =>
+  `<section class="pod" aria-labelledby="h-pod"><figure><img src="${esc(im.thumbnail.src)}" alt="${esc(clipAlt(im.caption))}" width="${im.thumbnail.width}" height="${im.thumbnail.height}" loading="lazy"></figure><div><p class="kicker" lang="en" dir="ltr">Picture of the day</p><h2 id="h-pod" lang="en" dir="ltr">${esc(im.file.replace(/\.[A-Za-z0-9]+$/, '').replace(/_/g, ' '))}</h2>${
+    im.caption ? `<p lang="${esc(im.captionLang)}" dir="${dirOf(im.captionLang)}">${esc(im.caption)}</p>` : ''
+  }<p class="src" lang="en" dir="ltr">Image from Wikimedia Commons${im.license ? `, licensed ${esc(im.license)}` : ''}. <a href="${esc(im.credit)}" rel="noopener">Open the file page for the author and license</a>.</p></div></section>`;
+const clipAlt = (s) => (s.length > 140 ? `${s.slice(0, 139).trimEnd()}…` : s);
+
+const discoverBlock = (lang) =>
+  `<section class="disc" aria-labelledby="h-disc"><h2 id="h-disc" lang="en" dir="ltr">Discover</h2><a class="btn" lang="en" dir="ltr" href="${esc(randomPath(lang))}" rel="nofollow">Random article</a><div class="chips" ${txt(lang)}>${topicsFor(lang)
+    .map((t) => `<a class="chip" href="${esc(searchPath(t, lang))}">${ICON.search(14)}${esc(t)}</a>`)
+    .join('')}</div></section>`;
+
+const homeAttribution = (lang, hasFeed) =>
+  `<footer class="attr" aria-label="Attribution" lang="en" dir="ltr"><p><b>Text from Wikipedia, available under <a href="${esc(LICENSE_URL)}" rel="license noopener">CC BY-SA 4.0</a>.</b></p><p class="links"><a href="${esc(wikiHome(lang))}" rel="noopener">Wikipedia (${esc(LANGS[lang])})</a><a href="${esc(LICENSE_URL)}" rel="license noopener">License</a></p><p><small>${hasFeed ? 'The featured article, most read, on this day and the picture of the day come from Wikipedia\'s featured content. ' : ''}Every article here links to its original and its history page (the authors). Texts are reformatted only, not edited. library.flisk.si is not Wikipedia and is not affiliated with it or the Wikimedia Foundation.</small></p></footer>`;
+
+// `feed` is what getFeed returned (or null when Wikipedia did not answer): every block in it is optional.
+export const homePage = ({ lang, feed = null }) => {
+  const f = feed || {};
+  const blocks = [];
+  if (f.tfa) blocks.push(featuredCard(f.tfa, lang));
+  const cols = [f.mostread?.length ? mostReadBlock(f.mostread, lang, f.date) : '', f.onthisday?.length ? onThisDayBlock(f.onthisday, lang, f.date) : ''].filter(Boolean);
+  if (cols.length) blocks.push(`<div class="cols">${cols.join('')}</div>`);
+  if (f.image) blocks.push(pictureBlock(f.image, lang));
+  const dateline = dayLabel(f.date, { weekday: true });
+  return shell(
     'library: search an encyclopedia and read it',
-    `<div class="home">${logo(lang)}<p class="tag">Search an encyclopedia and read the articles in a clean page. Articles come from Wikipedia.</p>${searchBox('', lang, true)}<div class="chips"><a class="chip" href="${esc(searchPath('Ljubljana', lang))}">${ICON.search(14)}Ljubljana</a><a class="chip" href="${esc(searchPath('Marie Curie', lang))}">${ICON.search(14)}Marie Curie</a><a class="chip" href="${esc(searchPath('Black hole', lang))}">${ICON.search(14)}Black hole</a></div>${langMenu(lang, (c) => `/?lang=${c}`)}</div>`,
+    `<div class="home">${logo(lang)}<p class="tag">Search an encyclopedia and read the articles in a clean page. Articles come from Wikipedia.</p>${searchBox('', lang, true)}<div class="chips"><a class="chip" href="${esc(randomPath(lang))}" rel="nofollow">${ICON.book(14)}Random article</a><a class="chip" href="${esc(searchPath('Ljubljana', lang))}">${ICON.search(14)}Ljubljana</a><a class="chip" href="${esc(searchPath('Marie Curie', lang))}">${ICON.search(14)}Marie Curie</a><a class="chip" href="${esc(searchPath('Black hole', lang))}">${ICON.search(14)}Black hole</a></div>${langMenu(lang, (c) => `/?lang=${c}`)}</div><main class="feed">${
+      blocks.length && dateline ? `<p class="dateline" lang="en" dir="ltr">${esc(dateline)}</p>` : ''
+    }${blocks.join('')}${discoverBlock(lang)}${homeAttribution(lang, blocks.length > 0)}</main>`,
     { lang },
   );
+};
 
 // ---- results ----
 const summaryCard = (r, lang) =>
