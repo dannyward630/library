@@ -97,6 +97,16 @@ const clip = (s, n) => {
   return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t;
 };
 
+// Like clip, but ends at a sentence (or at least a word) so a card never stops in the middle of one.
+const clipText = (s, n) => {
+  const t = String(s ?? '').replace(/\s+/g, ' ').trim();
+  if (t.length <= n) return t;
+  const cut = t.slice(0, n);
+  const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+  if (end >= n * 0.45) return cut.slice(0, end + 1);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), 1)).trimEnd()}…`;
+};
+
 // ---- parsers: each takes whatever the API said and returns clean data, never throws ----
 
 // action=query&generator=search (and morelike): the pages, in the order the search ranked them.
@@ -209,12 +219,121 @@ export function parseArticle(j, lang = DEFAULT_LANG) {
   };
 }
 
+// ---- the featured-content feed (home page): every block is optional ----
+export const EMPTY_FEED = { tfa: null, mostread: [], onthisday: [], image: null };
+const FEED_MOSTREAD = 10;
+const FEED_EVENTS = 5;
+const FEED_SCAN = 80; // entries looked at per block, so a huge answer cannot make the parser slow
+const PICTURE_MAX_SIDE = 1280; // the thumbnail we would load: bigger than this is "too big" for a home page
+const PICTURE_EXT = /\.(jpe?g|png|webp|gif|svg)$/i; // a picture of the day can also be a video or a sound: those are skipped
+// Pages that are not articles. The feed already leaves most out and gives a namespace; this is the second check.
+const NOT_ARTICLE = /^(main[ _]page$|(special|spezial|wikipedia|portal|help|file|category|template|talk|user|mediawiki|draft|module):)/i;
+
+// A page object from the feed -> { title, description, thumbnail } or null when it is not an article.
+function feedPage(p) {
+  if (!p || typeof p !== 'object') return null;
+  if (p.namespace && typeof p.namespace === 'object' && p.namespace.id !== 0) return null;
+  const raw = typeof p.titles?.normalized === 'string' ? p.titles.normalized : typeof p.title === 'string' ? p.title : '';
+  const title = cleanTitle(raw);
+  if (!title || NOT_ARTICLE.test(title)) return null;
+  return { title: clip(title, 200), description: clip(p.description, 200), thumbnail: image(p.thumbnail), extract: typeof p.extract === 'string' ? stripMath(p.extract) : '' };
+}
+
+const list = (v) => (Array.isArray(v) ? v.slice(0, FEED_SCAN) : []);
+const dimension = (n) => (Number.isFinite(Number(n)) && Number(n) > 0 ? Number(n) : null);
+
+// feed/featured/{yyyy}/{mm}/{dd} -> { tfa, mostread, onthisday, image }. Whatever is missing or malformed is skipped
+// (null or []); this never throws.
+export function parseFeed(j, lang = DEFAULT_LANG) {
+  const out = { tfa: null, mostread: [], onthisday: [], image: null };
+  if (!j || typeof j !== 'object') return out;
+
+  try {
+    const t = feedPage(j.tfa);
+    if (t) out.tfa = { title: t.title, description: t.description, extract: clipText(t.extract, 620), thumbnail: t.thumbnail, url: articleUrl(lang, t.title) };
+  } catch {}
+
+  try {
+    const seen = new Set();
+    for (const a of list(j.mostread?.articles)) {
+      const p = feedPage(a);
+      if (!p || seen.has(p.title)) continue;
+      seen.add(p.title);
+      const views = Number(a.views);
+      out.mostread.push({ title: p.title, description: p.description, views: Number.isFinite(views) && views >= 0 ? Math.round(views) : null });
+      if (out.mostread.length >= FEED_MOSTREAD) break;
+    }
+  } catch {}
+
+  try {
+    const events = [];
+    for (const e of list(j.onthisday)) {
+      if (!e || typeof e.text !== 'string') continue;
+      const text = clip(stripMath(e.text), 300);
+      if (!text) continue;
+      const year = Number(e.year);
+      const page = list(e.pages).map(feedPage).find(Boolean) || null; // the first related article that is a real article
+      events.push({ year: Number.isInteger(year) ? year : null, text, title: page ? page.title : null });
+      if (events.length >= FEED_EVENTS) break;
+    }
+    out.onthisday = events;
+  } catch {}
+
+  try {
+    const im = j.image;
+    const file = typeof im?.title === 'string' ? im.title : '';
+    const thumbnail = image(im?.thumbnail);
+    const width = dimension(thumbnail?.width), height = dimension(thumbnail?.height);
+    if (/^File:/i.test(file) && PICTURE_EXT.test(file) && thumbnail && width && height && width <= PICTURE_MAX_SIDE && height <= PICTURE_MAX_SIDE) {
+      // The credit link: the feed's file page when it points to a Wikimedia site, else worked out from the image URL.
+      let credit = null;
+      try {
+        const u = new URL(String(im.file_page));
+        if (u.protocol === 'https:' && (u.hostname === 'commons.wikimedia.org' || (u.hostname.endsWith('.wikipedia.org') && isLang(u.hostname.split('.')[0]))) && u.pathname.startsWith('/wiki/File:')) credit = u.origin + u.pathname;
+      } catch {}
+      credit = credit || filePage(thumbnail.src);
+      if (credit) {
+        const dl = typeof im.description?.lang === 'string' ? im.description.lang.toLowerCase() : lang;
+        out.image = {
+          file: clip(file.replace(/^File:/i, ''), 200),
+          thumbnail: { ...thumbnail, width, height },
+          caption: clip(typeof im.description?.text === 'string' ? im.description.text : '', 400),
+          captionLang: isLang(dl) ? dl : lang,
+          license: clip(im.license?.type, 40),
+          credit,
+        };
+      }
+    }
+  } catch {}
+
+  return out;
+}
+
+export const feedIsEmpty = (f) => !f || (!f.tfa && !f.mostread?.length && !f.onthisday?.length && !f.image);
+
+// A page title from the Location header of the random-article redirect: only a REST summary URL on this language's own
+// host counts, anything else is null.
+export function titleFromSummaryLocation(location, lang) {
+  try {
+    const u = new URL(String(location), `https://${lang}.wikipedia.org/api/rest_v1/page/random/summary`);
+    const prefix = '/api/rest_v1/page/summary/';
+    if (u.protocol !== 'https:' || u.hostname !== `${lang}.wikipedia.org` || !u.pathname.startsWith(prefix)) return null;
+    const t = cleanTitle(decodeURIComponent(u.pathname.slice(prefix.length)));
+    return t && !NOT_ARTICLE.test(t) ? t : null;
+  } catch {
+    return null;
+  }
+}
+
 // ---- requests ----
 const UA = { 'user-agent': 'flisk-library/1.0 (https://library.flisk.si)', 'api-user-agent': 'flisk-library/1.0 (https://library.flisk.si)', accept: 'application/json' };
 const TIMEOUT_MS = 6000;
 export const SEARCH_SECONDS = 3600; // search answers: 1 hour
 export const ARTICLE_SECONDS = 21600; // articles and summaries: 6 hours
 export const MISSING_SECONDS = 3600; // "no such article": 1 hour, so a typo is not asked again and again
+export const FEED_SECONDS = 3600; // the home page's featured content: 1 hour per language and day
+export const EMPTY_FEED_SECONDS = 600; // a feed with nothing usable in it (or none yet today): looked at again after 10 minutes
+const FEED_TIMEOUT_MS = 4000; // the home page waits less than an article does
 const RESULTS = 12;
 const RELATED = 6;
 
@@ -222,9 +341,9 @@ const apiUrl = (lang, params) => `https://${lang}.wikipedia.org/w/api.php?${new 
 
 // { status, json }: status 0 means the request itself failed (timeout, network). json is null unless a 200 gave JSON
 // without an API-level error.
-async function getJson(fetch, url) {
+async function getJson(fetch, url, timeout = TIMEOUT_MS) {
   try {
-    const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(timeout) });
     if (!r.ok) return { status: r.status, json: null };
     const json = await r.json().catch(() => null);
     return { status: r.status, json: json && typeof json === 'object' && !json.error ? json : null };
@@ -309,4 +428,45 @@ export async function getRelated(title, lang, deps = {}) {
     return json ? { value: json.query ? parseSearch(json, lang) : [], seconds: ARTICLE_SECONDS } : null;
   });
   return (list || []).filter((r) => r.title.toLowerCase() !== title.toLowerCase()).slice(0, RELATED);
+}
+
+// The date the feed is asked for: UTC, as Wikipedia's feed is. { y, m, d } padded, plus iso 'YYYY-MM-DD'.
+export function feedDate(now = new Date()) {
+  const t = new Date(now instanceof Date || typeof now === 'number' ? now : Date.now());
+  const iso = Number.isNaN(t.getTime()) ? new Date().toISOString().slice(0, 10) : t.toISOString().slice(0, 10);
+  const [y, m, d] = iso.split('-');
+  return { y, m, d, iso };
+}
+export const feedKey = (lang, iso) => `${KEY}/feed/v1?lang=${lang}&date=${iso}`;
+
+// The home page's content: ONE request (Wikipedia's featured-content feed for this language and day), parsed and kept
+// in the Cache API for an hour. Returns { date, tfa, mostread, onthisday, image }, or null when Wikipedia did not
+// answer. A day or language the feed does not cover is the same shape with nothing in it.
+export async function getFeed(lang, deps = {}) {
+  const { fetch, cache } = deps0(deps);
+  const when = typeof deps.now === 'function' ? deps.now() : deps.now;
+  const { y, m, d, iso } = feedDate(when);
+  return cached(cache, feedKey(lang, iso), async () => {
+    const { status, json } = await getJson(fetch, `https://${lang}.wikipedia.org/api/rest_v1/feed/featured/${y}/${m}/${d}`, FEED_TIMEOUT_MS);
+    if (status === 404) return { value: { date: iso, ...EMPTY_FEED }, seconds: EMPTY_FEED_SECONDS };
+    if (!json) return null;
+    const feed = parseFeed(json, lang);
+    return { value: { date: iso, ...feed }, seconds: feedIsEmpty(feed) ? EMPTY_FEED_SECONDS : FEED_SECONDS };
+  });
+}
+
+// A random article's title. The REST endpoint answers with a redirect to the summary of the article; it is not
+// followed, the Location is read and checked instead (a summary URL on this language's own host, nothing else).
+// Null when Wikipedia did not answer or answered something unexpected. Never cached: it must be random.
+export async function randomTitle(lang, deps = {}) {
+  const { fetch } = deps0(deps);
+  try {
+    const r = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/random/summary`, { headers: UA, redirect: 'manual', signal: AbortSignal.timeout(FEED_TIMEOUT_MS) });
+    if (r.status >= 300 && r.status < 400) return titleFromSummaryLocation(r.headers.get('location'), lang);
+    if (!r.ok) return null;
+    const s = parseSummary(await r.json().catch(() => null), lang);
+    return s && !NOT_ARTICLE.test(s.title) ? s.title : null;
+  } catch {
+    return null;
+  }
 }

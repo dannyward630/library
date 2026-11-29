@@ -3,7 +3,7 @@ main = "src/index.js"
 compatibility_date = "2026-10-01"
 
 # library.flisk.si on the flisk.si zone. No database, no KV, no secrets, no AI binding: Wikipedia's free public APIs,
-# answers kept in the Cache API (search 1 hour, articles 6 hours).
+# answers kept in the Cache API (search 1 hour, articles 6 hours, the home feed 1 hour).
 routes = [{ pattern = "library.flisk.si", custom_domain = true }]
 
 [vars]

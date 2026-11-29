@@ -48,13 +48,89 @@ export const ARTICLE = {
 };
 export const SUMMARY = { type: 'standard', title: 'Ljubljana', namespace: { id: 0, text: '' }, description: 'Capital and largest city of Slovenia', extract: 'Ljubljana is the capital of Slovenia.', thumbnail: { source: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Lj.jpg/330px-Lj.jpg', width: 330, height: 248 }, content_urls: { desktop: { page: 'https://en.wikipedia.org/wiki/Ljubljana' } } };
 
+
+// A realistic slice of Wikipedia's featured-content feed (feed/featured/{yyyy}/{mm}/{dd}): the real thing has the same
+// shape with far more in it. Includes what the home must filter or escape.
+const page = (title, extra = {}) => ({
+  type: 'standard', title: title.replace(/ /g, '_'), displaytitle: `<span class="mw-page-title-main">${title}</span>`, namespace: { id: 0, text: '' },
+  titles: { canonical: title.replace(/ /g, '_'), normalized: title }, pageid: 1, lang: 'en', dir: 'ltr', ...extra,
+});
+export const FEED = {
+  tfa: page('Fish & Chips "Classic"', {
+    description: 'British dish <img src=x onerror=alert(1)>',
+    extract: 'Fish and chips is a hot dish. <script>alert(1)</script> It is sold in shops.',
+    extract_html: '<p>Fish and chips is a hot dish.</p>',
+    thumbnail: { source: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Fish.jpg/330px-Fish.jpg', width: 330, height: 220 },
+  }),
+  mostread: {
+    date: '2026-11-28Z',
+    articles: [
+      page('Main Page', { views: 9000000, rank: 1 }),
+      page('Special:Search', { namespace: { id: -1, text: 'Special' }, views: 800000, rank: 2 }),
+      { ...page('Wikipedia:Featured articles', { views: 700000, rank: 3 }), namespace: { id: 4, text: 'Wikipedia' } },
+      { title: 'Portal:Arts', views: 600000, rank: 4 }, // no namespace field: caught by the prefix
+      page('Bronson Reed', { views: 705423, rank: 5, description: 'Australian wrestler' }),
+      page('Archaic smile', { views: 262694, rank: 6 }),
+      page('Ramayana: Part 1', { views: 248713, rank: 7 }), // a colon in a real article title is fine
+      page('Elizabeth Holmes', { views: 147420, rank: 8, description: 'American <b>fraudster</b>' }),
+      page('Deaths in 2026', { views: 132283, rank: 9 }),
+      page('Ansel Adams', { rank: 10 }), // no views
+      page('Jess Wilson', { views: 140649, rank: 11 }),
+      page('Survivor Series', { views: 142922, rank: 12 }),
+      page('The Feeling of Power', { views: 104480, rank: 13 }),
+      page('Moby-Dick', { views: 100000, rank: 14 }),
+      page('Hamlet', { views: 99000, rank: 15 }),
+      page('Zagreb', { views: 98000, rank: 16 }),
+    ],
+  },
+  onthisday: [
+    { text: 'The General Assembly accorded Palestine the status of a non-member observer state.', year: 2012, pages: [{ ...page('Category:Palestine'), namespace: { id: 14, text: 'Category' } }, page('United Nations General Assembly resolution 67/19')] },
+    { text: 'Event with <b>markup</b> & an ampersand.', year: 2007, pages: [page('Ljubljana')] },
+    { text: '', year: 1999, pages: [page('Empty text')] },
+    { text: 'Julius Caesar was assassinated.', year: -44, pages: [page('Julius Caesar')] },
+    { text: 'An event with no related articles.', year: 1987, pages: [] },
+    { text: 'Event six.', year: 1982, pages: [page('Six')] },
+    { text: 'Event seven.', year: 1979, pages: [page('Seven')] },
+  ],
+  image: {
+    title: 'File:Poplar Sunset Morocco.jpg',
+    thumbnail: { source: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Poplar_Sunset_Morocco.jpg/960px-Poplar_Sunset_Morocco.jpg?utm_source=commons.wikimedia.org', width: 640, height: 427 },
+    image: { source: 'https://upload.wikimedia.org/wikipedia/commons/f/fb/Poplar_Sunset_Morocco.jpg', width: 8318, height: 5545 },
+    file_page: 'https://commons.wikimedia.org/wiki/File:Poplar_Sunset_Morocco.jpg',
+    artist: { html: '<a href="mailto:someone@example.com">Someone</a>', text: 'Someone someone@example.com' },
+    license: { type: 'CC BY-SA 4.0', code: 'cc-by-sa-4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0' },
+    description: { html: '<b>x</b>', text: 'Black poplar glows <b>at sunset</b>. Sheep follow the shepherd home.', lang: 'en' },
+  },
+  news: [],
+  dyk: [],
+};
+
 // A fetch that answers like Wikipedia. `calls` records every request (url and headers).
-export function fakeWikipedia({ down = false } = {}) {
+// feed: a feed object, a string (sent as is), or null (the feed 404s). random: 'redirect' | 'json' | 'evil' | 'nopath' | 'bad' | 'empty' | 'error'.
+export function fakeWikipedia({ down = false, feed = FEED, random = 'redirect' } = {}) {
   const calls = [];
   const fetch = async (url, init = {}) => {
     const u = new URL(String(url));
-    calls.push({ url: String(url), headers: init.headers || {} });
+    calls.push({ url: String(url), headers: init.headers || {}, redirect: init.redirect });
     if (down) return new Response('busy', { status: 503 });
+    if (u.pathname.startsWith('/api/rest_v1/feed/featured/')) {
+      if (feed === null) return new Response('{"type":"not_found"}', { status: 404 });
+      return typeof feed === 'string' ? new Response(feed, { status: 200 }) : Response.json(feed);
+    }
+    if (u.pathname === '/api/rest_v1/page/random/summary') {
+      const to = (loc) => new Response('See Other', { status: 303, headers: { location: loc } });
+      switch (random) {
+        case 'redirect': return to('https://' + u.hostname + '/api/rest_v1/page/summary/Andr%C3%A9_Briche');
+        case 'json': return Response.json({ ...SUMMARY, title: 'Maribor' });
+        case 'evil': return to('https://evil.example/api/rest_v1/page/summary/Pwned');
+        case 'nopath': return to('https://' + u.hostname + '/wiki/Elsewhere');
+        case 'badtitle': return to('https://' + u.hostname + '/api/rest_v1/page/summary/A%23B');
+        case 'special': return to('https://' + u.hostname + '/api/rest_v1/page/summary/Special%3ASearch');
+        case 'empty': return to('');
+        case 'error': return new Response('x', { status: 500 });
+        default: return new Response('<html>no</html>', { status: 200 });
+      }
+    }
     if (u.pathname.startsWith('/api/rest_v1/page/summary/')) {
       const t = decodeURIComponent(u.pathname.split('/').pop());
       return t === 'Ljubljana' ? Response.json(SUMMARY) : new Response('{"type":"https://mediawiki.org/wiki/HyperSwitch/errors/not_found"}', { status: 404 });
