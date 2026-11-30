@@ -21,6 +21,7 @@ const txt = (lang) => `lang="${esc(lang)}" dir="${dirOf(lang)}"`; // the languag
 
 const FONTS = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">';
 const BAR = '<script src="https://flisk.si/assets/bar.js" data-product="Library" data-icon="search" data-accent="#b45309" data-text="Search an encyclopedia and read it, from the address bar." defer></script>';
+const ANALYTICS = '<script defer data-domain="library.flisk.si" src="https://flisk.sh/a.js"></script>';
 const FOOTER_JS = '<script src="https://flisk.si/assets/footer.js" defer></script>';
 
 const CSS = `
@@ -121,7 +122,7 @@ ul.day li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding
 `;
 
 const shell = (title, body, { description, canonical, noindex = false, search = true, lang = 'en' } = {}) =>
-  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>${esc(title)}</title><meta name="description" content="${esc(description || 'library.flisk.si: search an encyclopedia and read the articles. Free, no sign-in, no tracking ads. Text from Wikipedia.')}">${noindex ? '<meta name="robots" content="noindex">' : ''}${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''}<link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${search ? SEARCH_LINK : ''}${FONTS}<style>${CSS}</style></head><body data-lang="${esc(lang)}">${BAR}${FOOTER_JS}${body}</body></html>`;
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>${esc(title)}</title><meta name="description" content="${esc(description || 'library.flisk.si: search an encyclopedia and read the articles. Free, no sign-in, no tracking ads. Text from Wikipedia.')}">${noindex ? '<meta name="robots" content="noindex">' : ''}${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''}<link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${search ? SEARCH_LINK : ''}${FONTS}${ANALYTICS}<style>${CSS}</style></head><body data-lang="${esc(lang)}">${BAR}${FOOTER_JS}${body}</body></html>`;
 
 const searchBox = (q, lang, autofocus = false) =>
   `<form class="box" action="/" method="get" role="search"><input type="hidden" name="lang" value="${esc(lang)}"><input type="search" name="q" value="${esc(q)}" aria-label="Search the library" placeholder="Search articles" autocomplete="off" maxlength="200"${autofocus ? ' autofocus' : ''}><button class="go" type="submit" aria-label="Search">${ICON.search(20)}</button></form>`;

@@ -234,8 +234,8 @@ describe('the home page', () => {
     expect(h).toContain('Fish &amp; Chips &quot;Classic&quot;');
     expect(h).toContain('&lt;b&gt;markup&lt;/b&gt; &amp; an ampersand');
     expect(h).not.toContain('someone@example.com');
-    // only our own markup carries script tags: the Flisk bar and the shared footer, nothing from the feed
-    expect(h.match(/<script/g)).toHaveLength(2);
+    // only our own markup carries script tags: the Flisk bar, the shared footer and the analytics snippet, nothing from the feed
+    expect(h.match(/<script/g)).toHaveLength(3);
   });
 
   test('attribution: the CC BY-SA 4.0 line with the license link, a credit per block, the picture links to its file page, no logo', async () => {
@@ -453,5 +453,17 @@ describe('long text is cut at a sentence, not in a word', () => {
     expect(t.extract.endsWith('.')).toBe(true);
     const noStops = parseFeed({ tfa: { title: 'Long', extract: 'word '.repeat(300) } }).tfa.extract;
     expect(noStops.endsWith('word…')).toBe(true);
+  });
+});
+
+describe('Flisk analytics', () => {
+  test('the page head carries the analytics snippet and the CSP allows it', async () => {
+    const r = await make().get('/?lang=en');
+    const h = await r.text();
+    const head = h.slice(h.indexOf('<head>'), h.indexOf('</head>'));
+    expect(head).toContain('<script defer data-domain="library.flisk.si" src="https://flisk.sh/a.js"></script>');
+    const c = csp();
+    expect(c).toMatch(/script-src[^;]*https:\/\/flisk\.sh/);
+    expect(c).toMatch(/connect-src[^;]*https:\/\/flisk\.sh/);
   });
 });
