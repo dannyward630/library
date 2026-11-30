@@ -211,6 +211,7 @@ describe('pages', () => {
     expect(h).toContain('hreflang="uk"');
     expect(h).toContain('Українська');
     expect(h).toContain('<script src="https://flisk.si/assets/bar.js"');
+    expect(h).toContain('<script src="https://flisk.si/assets/footer.js" defer></script>');
     expect(h).toContain('prefers-color-scheme:dark');
     expect(h).toContain('<b>library<span>.</span>flisk</b>');
   });

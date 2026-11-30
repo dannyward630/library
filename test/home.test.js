@@ -234,8 +234,8 @@ describe('the home page', () => {
     expect(h).toContain('Fish &amp; Chips &quot;Classic&quot;');
     expect(h).toContain('&lt;b&gt;markup&lt;/b&gt; &amp; an ampersand');
     expect(h).not.toContain('someone@example.com');
-    // only our own markup carries script tags: the Flisk bar, nothing from the feed
-    expect(h.match(/<script/g)).toHaveLength(1);
+    // only our own markup carries script tags: the Flisk bar and the shared footer, nothing from the feed
+    expect(h.match(/<script/g)).toHaveLength(2);
   });
 
   test('attribution: the CC BY-SA 4.0 line with the license link, a credit per block, the picture links to its file page, no logo', async () => {
@@ -375,6 +375,7 @@ describe('the home page', () => {
     const h = await (await make().get('/?lang=en')).text();
     expect(h).toContain('rel="search"');
     expect(h).toContain('https://flisk.si/assets/bar.js');
+    expect(h).toContain('https://flisk.si/assets/footer.js');
   });
 });
 
