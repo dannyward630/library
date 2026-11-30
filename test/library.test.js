@@ -549,7 +549,8 @@ describe('caching, request budget and protocol', () => {
       const c = r.headers.get('content-security-policy');
       expect([p, c]).toEqual([p, csp()]);
       expect(c).toContain("default-src 'none'");
-      expect(c).toContain("frame-ancestors 'none'");
+      expect(c).toContain('frame-ancestors https://analytics.flisk.si');
+      expect(c).not.toContain("frame-ancestors 'none'");
       expect(c).toContain("base-uri 'none'");
       expect(c).toContain("form-action 'self'");
       expect(c).toContain('https://upload.wikimedia.org');
