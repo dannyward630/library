@@ -138,7 +138,7 @@ async function route(request, env, deps) {
     case '/opensearch.xml': // browsers read it to add library.flisk.si as a search engine
       return asset(openSearchXml(o), OPENSEARCH_TYPE);
     case '/robots.txt':
-      return new Response('User-agent: *\nAllow: /$\nAllow: /wiki/\nDisallow: /?\nDisallow: /random\nDisallow: /api/\n', { headers: { ...BASE_HEADERS, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
+      return new Response('User-agent: *\nAllow: /$\nDisallow: /wiki/\nDisallow: /?\nDisallow: /random\nDisallow: /api/\n', { headers: { ...BASE_HEADERS, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
     default:
       return new Response('Not found', { status: 404, headers: { ...BASE_HEADERS, 'content-type': 'text/plain; charset=utf-8' } });
   }

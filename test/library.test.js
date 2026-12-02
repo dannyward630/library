@@ -357,11 +357,14 @@ describe('pages', () => {
     expect((await get('/wiki')).status).toBe(302);
   });
 
-  test('robots.txt allows the home and the articles, not results or the API', async () => {
+  // Articles are Wikipedia's own pages: a crawler that follows them walks all of Wikipedia through our 100k requests a day
+  // (GPTBot did, 2026-12-01). Only the home is crawlable.
+  test('robots.txt allows only the home, not articles, results or the API', async () => {
     const { get } = nocache();
     const t = await (await get('/robots.txt')).text();
     expect(t).toContain('Allow: /$');
-    expect(t).toContain('Allow: /wiki/');
+    expect(t).toContain('Disallow: /wiki/');
+    expect(t).not.toContain('Allow: /wiki/');
     expect(t).toContain('Disallow: /?');
     expect(t).toContain('Disallow: /api/');
   });
