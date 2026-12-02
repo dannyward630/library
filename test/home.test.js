@@ -234,8 +234,8 @@ describe('the home page', () => {
     expect(h).toContain('Fish &amp; Chips &quot;Classic&quot;');
     expect(h).toContain('&lt;b&gt;markup&lt;/b&gt; &amp; an ampersand');
     expect(h).not.toContain('someone@example.com');
-    // only our own markup carries script tags: the Flisk bar, the shared footer and the analytics snippet, nothing from the feed
-    expect(h.match(/<script/g)).toHaveLength(3);
+    // only our own markup carries script tags: the Flisk bar, the shared footer, the analytics snippet and the language picker's script, nothing from the feed
+    expect(h.match(/<script/g)).toHaveLength(4);
   });
 
   test('attribution: the CC BY-SA 4.0 line with the license link, a credit per block, the picture links to its file page, no logo', async () => {

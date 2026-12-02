@@ -297,12 +297,13 @@ describe('pages', () => {
     expect(h).not.toContain('<img src=x');
   });
 
-  test('article: language switcher links to the same article in other languages, else to a search', async () => {
+  test('article: language switcher links to the same article in other languages, else to that language home page', async () => {
     const { get } = nocache();
     const h = await (await get('/wiki/Ljubljana?lang=en')).text();
     expect(h).toContain(`href="/wiki/${encodeURIComponent('Любляна')}?lang=uk"`);
     expect(h).toContain('href="/wiki/Ljubljana?lang=de"');
-    expect(h).toContain('href="/?q=Ljubljana&amp;lang=fr"');
+    expect(h).toContain('href="/?lang=fr"');
+    expect(h).not.toContain('href="/?q=Ljubljana&amp;lang=fr"');
   });
 
   test('article: a redirect or a differently written title goes to the canonical address', async () => {

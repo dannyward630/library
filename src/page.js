@@ -25,8 +25,8 @@ const ANALYTICS = '<script defer data-domain="library.flisk.si" src="https://fli
 const FOOTER_JS = '<script src="https://flisk.si/assets/footer.js" defer></script>';
 
 const CSS = `
-:root{color-scheme:light dark;--bg:#fff;--fg:#1f2328;--mut:#5f6368;--line:#e7e2d9;--soft:#faf6ef;--acc:#b45309;--onacc:#fff;--link:#9a3f06;--ring:#b45309}
-@media (prefers-color-scheme:dark){:root{--bg:#16130f;--fg:#ece7df;--mut:#a79f93;--line:#352f27;--soft:#201c16;--acc:#f59e0b;--onacc:#1b1206;--link:#f3b562;--ring:#f59e0b}}
+:root{color-scheme:light dark;--bg:#fff;--fg:#1f2328;--mut:#5f6368;--line:#e7e2d9;--soft:#faf6ef;--acc:#b45309;--onacc:#fff;--link:#9a3f06;--ring:#b45309;--pill-line:#e7e2d9;--pill-bg:rgba(0,0,0,.03)}
+@media (prefers-color-scheme:dark){:root{--bg:#16130f;--fg:#ece7df;--mut:#a79f93;--line:#352f27;--soft:#201c16;--acc:#f59e0b;--onacc:#1b1206;--link:#f3b562;--ring:#f59e0b;--pill-line:rgba(255,255,255,.2);--pill-bg:rgba(255,255,255,.05)}}
 *{box-sizing:border-box}html,body{margin:0}
 body{font:15px/1.5 Geist,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--fg);background:var(--bg)}
 a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
@@ -41,14 +41,22 @@ a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
 .home .logo{font-size:44px}.home form{width:min(620px,100%)}.home p.tag{margin:0;color:var(--mut);text-align:center;max-width:34rem}
 .chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:18px;background:var(--soft);border:1px solid var(--line);color:var(--fg);font-size:14px}.chip:hover{text-decoration:none;border-color:var(--acc)}
-header.top{display:flex;align-items:center;gap:20px;padding:16px 24px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
-header.top form{flex:1;max-width:620px;min-width:240px}
-.lang{position:relative;margin-left:auto}
-.lang summary{list-style:none;cursor:pointer;padding:7px 12px;border:1px solid var(--line);border-radius:18px;font-size:14px;display:inline-flex;gap:6px;align-items:center;color:var(--fg)}
+header.top{display:flex;align-items:center;gap:16px;padding:16px 24px;flex-wrap:nowrap;border-bottom:1px solid var(--line)}
+header.top form{flex:1 1 auto;max-width:620px;min-width:0}
+header.top .logo{flex:none;white-space:nowrap}
+.lang{position:relative;flex:none;margin-left:auto}
+.lang summary{list-style:none;cursor:pointer;white-space:nowrap;padding:6px 12px;border:1px solid var(--pill-line);border-radius:999px;background:var(--pill-bg);font-size:14px;line-height:20px;display:inline-flex;gap:6px;align-items:center;color:var(--fg)}
+.lang summary:hover,.lang[open] summary{border-color:var(--acc)}
+.lang summary svg{stroke-width:1.5;flex:none}
 .lang summary::-webkit-details-marker{display:none}
-.lang ul{position:absolute;right:0;top:calc(100% + 6px);z-index:5;margin:0;padding:8px;list-style:none;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;width:min(520px,calc(100vw - 32px));max-height:70vh;overflow:auto}
-.lang li a{display:block;padding:6px 10px;border-radius:8px;color:var(--fg);font-size:14px}.lang li a:hover{background:var(--soft);text-decoration:none}.lang li a[aria-current]{font-weight:600;color:var(--acc)}
-@media (max-width:640px){.lang ul{grid-template-columns:repeat(2,minmax(0,1fr))}header.top{padding:12px 16px}}
+.lang summary::marker{content:""}
+.lang ul{position:absolute;right:0;top:calc(100% + 6px);z-index:5;margin:0;padding:6px;list-style:none;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);width:max-content;min-width:11rem;max-width:calc(100vw - 32px);max-height:70vh;overflow:auto}
+.lang li a{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:6px 10px;border-radius:8px;color:var(--fg);font-size:14px;white-space:nowrap}
+.lang li a:hover{background:var(--soft);text-decoration:none}
+.lang li a[aria-current]{font-weight:600;color:var(--acc)}
+.lang li .ck{flex:none;color:var(--acc)}
+@media (max-width:640px){header.top{padding:12px 16px;gap:10px}header.top .logo{font-size:18px;gap:4px}header.top .logo svg{width:22px;height:22px}.lang summary{padding:5px 10px;gap:4px}}
+@media (max-width:400px){header.top .logo svg{display:none}}
 .res{max-width:760px;margin:0 auto;padding:22px 24px 60px}
 .meta{color:var(--mut);font-size:13px;margin:0 0 16px}
 .sum{display:grid;grid-template-columns:auto 1fr;gap:18px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--soft);margin:0 0 26px}
@@ -122,16 +130,22 @@ ul.day li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding
 `;
 
 const shell = (title, body, { description, canonical, noindex = false, search = true, lang = 'en' } = {}) =>
-  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>${esc(title)}</title><meta name="description" content="${esc(description || 'library.flisk.si: search an encyclopedia and read the articles. Free, no sign-in, no tracking ads. Text from Wikipedia.')}">${noindex ? '<meta name="robots" content="noindex">' : ''}${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''}<link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${search ? SEARCH_LINK : ''}${FONTS}${ANALYTICS}<style>${CSS}</style></head><body data-lang="${esc(lang)}">${BAR}${FOOTER_JS}${body}</body></html>`;
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>${esc(title)}</title><meta name="description" content="${esc(description || 'library.flisk.si: search an encyclopedia and read the articles. Free, no sign-in, no tracking ads. Text from Wikipedia.')}">${noindex ? '<meta name="robots" content="noindex">' : ''}${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''}<link rel="icon" type="image/svg+xml" href="/icon.svg"><link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png">${search ? SEARCH_LINK : ''}${FONTS}${ANALYTICS}<style>${CSS}</style></head><body data-lang="${esc(lang)}">${BAR}${FOOTER_JS}${body}${LANG_JS}</body></html>`;
 
 const searchBox = (q, lang, autofocus = false) =>
   `<form class="box" action="/" method="get" role="search"><input type="hidden" name="lang" value="${esc(lang)}"><input type="search" name="q" value="${esc(q)}" aria-label="Search the library" placeholder="Search articles" autocomplete="off" maxlength="200"${autofocus ? ' autofocus' : ''}><button class="go" type="submit" aria-label="Search">${ICON.search(20)}</button></form>`;
 
-// A small language switcher with no script: a <details> that lists the languages as links.
+// The language pill: a globe and the current language (short code, or the native name for CJK). Its panel lists the
+// languages this site serves, in their own names. <details> keeps it working without script; the small script at the
+// end of the body adds Escape and click-outside. Nothing here reads the browser language: the page is the URL's ?lang=.
+const SHORT = (c) => (c === 'zh' || c === 'ja' || c === 'ko' ? LANGS[c] : c.toUpperCase());
+const CHECK = '<svg class="ck" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 const langMenu = (current, hrefFor) =>
-  `<details class="lang"><summary aria-label="Language: ${esc(LANGS[current])}">${ICON.globe(16)}<span lang="${esc(current)}">${esc(LANGS[current])}</span></summary><ul>${Object.entries(LANGS)
-    .map(([c, name]) => `<li><a href="${esc(hrefFor(c))}" lang="${esc(c)}" hreflang="${esc(c)}"${c === current ? ' aria-current="true"' : ''}>${esc(name)}</a></li>`)
+  `<details class="lang"><summary aria-label="Language">${ICON.globe(16)}<span lang="${esc(current)}">${esc(SHORT(current))}</span></summary><ul>${Object.entries(LANGS)
+    .map(([c, name]) => `<li><a href="${esc(hrefFor(c))}" lang="${esc(c)}" hreflang="${esc(c)}"${c === current ? ' aria-current="true"' : ''}><span>${esc(name)}</span>${c === current ? CHECK : ''}</a></li>`)
     .join('')}</ul></details>`;
+// Escape closes an open picker (focus goes back to its summary); a click anywhere else closes it too.
+const LANG_JS = `<script>(function(){var ds=document.querySelectorAll('details.lang');document.addEventListener('click',function(e){for(var i=0;i<ds.length;i++){if(ds[i].open&&!ds[i].contains(e.target))ds[i].open=false;}});document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;for(var i=0;i<ds.length;i++){if(ds[i].open){var s=ds[i].querySelector('summary');var inside=ds[i].contains(document.activeElement);ds[i].open=false;if(inside&&s)s.focus();}}});})();</script>`;
 
 const logo = (lang) => `<a class="logo" href="/?lang=${esc(lang)}">${ICON.book(30)}<b>library<span>.</span>flisk</b></a>`;
 const topBar = ({ q = '', lang, hrefFor }) => `<header class="top">${logo(lang)}${searchBox(q, lang)}${langMenu(lang, hrefFor)}</header>`;
@@ -221,7 +235,7 @@ export const homePage = ({ lang, feed = null }) => {
   const dateline = dayLabel(f.date, { weekday: true });
   return shell(
     'library: search an encyclopedia and read it',
-    `<div class="home">${logo(lang)}<p class="tag">Search an encyclopedia and read the articles in a clean page. Articles come from Wikipedia.</p>${searchBox('', lang, true)}<div class="chips"><a class="chip" href="${esc(randomPath(lang))}" rel="nofollow">${ICON.book(14)}Random article</a><a class="chip" href="${esc(searchPath('Ljubljana', lang))}">${ICON.search(14)}Ljubljana</a><a class="chip" href="${esc(searchPath('Marie Curie', lang))}">${ICON.search(14)}Marie Curie</a><a class="chip" href="${esc(searchPath('Black hole', lang))}">${ICON.search(14)}Black hole</a></div>${langMenu(lang, (c) => `/?lang=${c}`)}</div><main class="feed">${
+    `<header class="top">${logo(lang)}${langMenu(lang, (c) => `/?lang=${c}`)}</header><div class="home"><p class="tag">Search an encyclopedia and read the articles in a clean page. Articles come from Wikipedia.</p>${searchBox('', lang, true)}<div class="chips"><a class="chip" href="${esc(randomPath(lang))}" rel="nofollow">${ICON.book(14)}Random article</a><a class="chip" href="${esc(searchPath('Ljubljana', lang))}">${ICON.search(14)}Ljubljana</a><a class="chip" href="${esc(searchPath('Marie Curie', lang))}">${ICON.search(14)}Marie Curie</a><a class="chip" href="${esc(searchPath('Black hole', lang))}">${ICON.search(14)}Black hole</a></div></div><main class="feed">${
       blocks.length && dateline ? `<p class="dateline" lang="en" dir="ltr">${esc(dateline)}</p>` : ''
     }${blocks.join('')}${discoverBlock(lang)}${homeAttribution(lang, blocks.length > 0)}</main>`,
     { lang },
@@ -261,7 +275,8 @@ export function articlePage({ article, related = [], lang, origin }) {
     .join('');
   const credit = thumbnail ? filePage(thumbnail.src) : null;
   const byLang = new Map(languages.map((l) => [l.lang, l.title]));
-  const hrefFor = (c) => (byLang.has(c) ? wikiPath(byLang.get(c), c) : searchPath(title, c));
+  // The same article in that language when it exists, otherwise that language's home page (never a search).
+  const hrefFor = (c) => (byLang.has(c) ? wikiPath(byLang.get(c), c) : `/?lang=${c}`);
   const dims = thumbnail?.width && thumbnail?.height ? ` width="${thumbnail.width}" height="${thumbnail.height}"` : '';
   return shell(
     `${title}: library`,
@@ -280,7 +295,7 @@ export function articlePage({ article, related = [], lang, origin }) {
 export const notFoundPage = ({ title, lang }) =>
   shell(
     'Article not found: library',
-    `${topBar({ q: title, lang, hrefFor: (c) => searchPath(title, c) })}<main class="nf"><h1>No article called “${esc(title)}”</h1><p>There is no ${esc(LANGS[lang])} article with exactly that title. Search for it instead:</p><p><a class="btn" href="${esc(searchPath(title, lang))}">Search for “${esc(title)}”</a></p></main>`,
+    `${topBar({ q: title, lang, hrefFor: (c) => `/?lang=${c}` })}<main class="nf"><h1>No article called “${esc(title)}”</h1><p>There is no ${esc(LANGS[lang])} article with exactly that title. Search for it instead:</p><p><a class="btn" href="${esc(searchPath(title, lang))}">Search for “${esc(title)}”</a></p></main>`,
     { lang, noindex: true },
   );
 
