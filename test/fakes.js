@@ -171,3 +171,25 @@ export function fakeCache() {
     },
   };
 }
+
+export function fakeCaseSensitiveWikipedia() {
+  const calls = [];
+  const titles = new Map([['Us', 'Us'], ['US', 'United States'], ['United States', 'United States'], ['The Longest Journey', 'The Longest Journey']]);
+  const fetch = async (raw) => {
+    const url = new URL(raw);
+    calls.push(url);
+    const summary = url.pathname.startsWith('/api/rest_v1/page/summary/');
+    const relatedQuery = url.searchParams.get('gsrsearch');
+    if (relatedQuery?.startsWith('morelike:')) {
+      const title = relatedQuery === 'morelike:Us' ? 'Names and meanings' : 'Countries and regions';
+      return Response.json({ query: { pages: [{ title, ns: 0, index: 1 }] } });
+    }
+    const requested = summary ? decodeURIComponent(url.pathname.split('/').at(-1)).replaceAll('_', ' ') : url.searchParams.get('titles');
+    const title = titles.get(requested);
+    if (summary) return title ? Response.json({ type: 'standard', title, namespace: { id: 0 }, extract: `Summary of ${title}` }) : new Response(null, { status: 404 });
+    return Response.json({ query: { pages: [
+      title ? { title, ns: 0, extract: `An article about ${title}.` } : { title: requested, ns: 0, missing: true },
+    ] } });
+  };
+  return { fetch, calls };
+}

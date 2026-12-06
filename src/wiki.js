@@ -368,6 +368,8 @@ async function cached(cache, key, make) {
 }
 
 const KEY = 'https://library.flisk.si/cache';
+// Article titles can differ after their first character by case alone. Avoid old case-folded entries.
+const titleKey = (kind, lang, title) => `${KEY}/${kind}/v2?lang=${lang}&t=${encodeURIComponent(title)}`;
 const deps0 = (d) => ({ fetch: d.fetch ?? globalThis.fetch, cache: d.cache === undefined ? globalThis.caches?.default : d.cache });
 
 // Articles matching q: one request (search with extracts, descriptions and thumbnails in the same answer).
@@ -390,7 +392,7 @@ export async function searchArticles(q, lang, deps = {}) {
 // One summary card by exact title (follows redirects). { summary } | { missing: true } | null (Wikipedia did not answer).
 export async function getSummary(title, lang, deps = {}) {
   const { fetch, cache } = deps0(deps);
-  return cached(cache, `${KEY}/summary/v1?lang=${lang}&t=${encodeURIComponent(title.toLowerCase())}`, async () => {
+  return cached(cache, titleKey('summary', lang, title), async () => {
     const { status, json } = await getJson(fetch, `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${slug(title)}?redirect=true`);
     if (status === 404) return { value: { missing: true }, seconds: MISSING_SECONDS };
     if (!json) return null;
@@ -403,7 +405,7 @@ export async function getSummary(title, lang, deps = {}) {
 // the answer may differ from the one asked for. { ...article } | { missing: true } | null.
 export async function getArticle(title, lang, deps = {}) {
   const { fetch, cache } = deps0(deps);
-  return cached(cache, `${KEY}/article/v1?lang=${lang}&t=${encodeURIComponent(title.toLowerCase())}`, async () => {
+  return cached(cache, titleKey('article', lang, title), async () => {
     const { json } = await getJson(
       fetch,
       apiUrl(lang, {
@@ -420,14 +422,14 @@ export async function getArticle(title, lang, deps = {}) {
 // Articles like this one (CirrusSearch "morelike:"), one more request, and only a nicety: [] when it fails.
 export async function getRelated(title, lang, deps = {}) {
   const { fetch, cache } = deps0(deps);
-  const list = await cached(cache, `${KEY}/related/v1?lang=${lang}&t=${encodeURIComponent(title.toLowerCase())}`, async () => {
+  const list = await cached(cache, titleKey('related', lang, title), async () => {
     const { json } = await getJson(
       fetch,
       apiUrl(lang, { generator: 'search', gsrsearch: `morelike:${title}`, gsrnamespace: '0', gsrlimit: String(RELATED + 1), prop: 'description|pageimages', piprop: 'thumbnail', pithumbsize: '96', pilimit: 'max' }),
     );
     return json ? { value: json.query ? parseSearch(json, lang) : [], seconds: ARTICLE_SECONDS } : null;
   });
-  return (list || []).filter((r) => r.title.toLowerCase() !== title.toLowerCase()).slice(0, RELATED);
+  return (list || []).filter((r) => r.title !== title).slice(0, RELATED);
 }
 
 // The date the feed is asked for: UTC, as Wikipedia's feed is. { y, m, d } padded, plus iso 'YYYY-MM-DD'.

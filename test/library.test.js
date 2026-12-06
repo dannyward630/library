@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { handle, csp } from '../src/index.js';
 import { LANGS, isLang, resolveLang, fromAcceptLanguage, cleanTitle, cleanQuery, parseSearch, parseSummary, parseSections, parseArticle, stripMath, image, filePage } from '../src/wiki.js';
 import { esc } from '../src/page.js';
-import { fakeWikipedia, fakeCache, SEARCH, SUMMARY, ARTICLE, LJ_EXTRACT } from './fakes.js';
+import { fakeWikipedia, fakeCaseSensitiveWikipedia, fakeCache, SEARCH, SUMMARY, ARTICLE, LJ_EXTRACT } from './fakes.js';
 
 const env = { PUBLIC_ORIGIN: 'https://library.flisk.si' };
 const make = (opts) => {
@@ -474,6 +474,52 @@ describe('the API', () => {
 });
 
 describe('caching, request budget and protocol', () => {
+  test('article links and related results keep the case of the requested title', async () => {
+    const wiki = fakeCaseSensitiveWikipedia();
+    const cache = fakeCache();
+    const get = (path) => handle(new Request(`https://library.flisk.si${path}`), env, { fetch: wiki.fetch, cache });
+    const disambiguation = await get('/wiki/Us?lang=en');
+    expect(disambiguation.status).toBe(200);
+    expect(await disambiguation.text()).toContain('Names and meanings');
+
+    const country = await get('/wiki/US?lang=en');
+    expect(country.status).toBe(302);
+    expect(country.headers.get('location')).toBe('/wiki/United_States?lang=en');
+    expect(await (await get('/wiki/United_States?lang=en')).text()).toContain('Countries and regions');
+    const before = wiki.calls.length;
+    expect((await get('/wiki/Us?lang=en')).status).toBe(200);
+    expect((await get('/wiki/US?lang=en')).headers.get('location')).toBe('/wiki/United_States?lang=en');
+    expect(wiki.calls).toHaveLength(before);
+    expect(wiki.calls.map((call) => call.searchParams.get('gsrsearch'))).toContain('morelike:US');
+  });
+
+  test('a case-sensitive miss cannot hide a valid title, including an entry from the old cache', async () => {
+    const wiki = fakeCaseSensitiveWikipedia();
+    const cache = fakeCache();
+    const legacy = new Request('https://library.flisk.si/cache/article/v1?lang=en&t=the%20longest%20journey');
+    await cache.put(legacy, Response.json({ missing: true }));
+    const get = (title) => handle(new Request(`https://library.flisk.si/api/article?lang=en&title=${encodeURIComponent(title)}`), env, { fetch: wiki.fetch, cache });
+    expect((await get('The LoNgEsT JoUrNeY')).status).toBe(404);
+    const present = await get('The Longest Journey');
+    expect(present.status).toBe(200);
+    expect((await present.json()).title).toBe('The Longest Journey');
+    expect(wiki.calls).toHaveLength(2);
+  });
+
+  test('the summaries of Us and US stay distinct in the shared cache', async () => {
+    const wiki = fakeCaseSensitiveWikipedia();
+    const cache = fakeCache();
+    const get = async (title) => {
+      const response = await handle(new Request(`https://library.flisk.si/api/summary?lang=en&title=${title}`), env, { fetch: wiki.fetch, cache });
+      expect(response.status).toBe(200);
+      return (await response.json()).title;
+    };
+    expect(await get('US')).toBe('United States');
+    expect(await get('Us')).toBe('Us');
+    expect(await get('US')).toBe('United States');
+    expect(wiki.calls).toHaveLength(2);
+  });
+
   test('a search is asked of Wikipedia once, then served from the cache for an hour', async () => {
     const { wiki, cache, get } = make();
     await get('/api/search?q=Ljubljana&lang=en');
